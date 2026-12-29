@@ -31,6 +31,12 @@ describe('identifier validators', () => {
   it('validates submission IDs strictly', () => {
     expect(isValidSubmissionId('1')).toBe(true);
     expect(isValidSubmissionId('1234567890123')).toBe(true);
+    // LeetCode IDs now exceed the signed 32-bit range (2,147,483,647).
+    expect(isValidSubmissionId('2147483648')).toBe(true);
+    expect(isValidSubmissionId('2221509021')).toBe(true);
+    expect(isValidSubmissionId(String(Number.MAX_SAFE_INTEGER))).toBe(true);
+    expect(isValidSubmissionId(String(Number.MAX_SAFE_INTEGER + 1))).toBe(false);
+    expect(isValidSubmissionId('99999999999999999999')).toBe(false);
     expect(isValidSubmissionId('0')).toBe(false);
     expect(isValidSubmissionId('0123')).toBe(false);
     expect(isValidSubmissionId('-5')).toBe(false);

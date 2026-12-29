@@ -18,7 +18,10 @@ export function isNonEmptyString(value: unknown, maxLength = 10_000): value is s
 }
 
 export function isValidSubmissionId(value: unknown): value is string {
-  return typeof value === 'string' && /^[1-9]\d{0,19}$/.test(value);
+  // LeetCode IDs have passed the signed 32-bit limit, so accept any positive
+  // integer that is exactly representable in JavaScript (LeetCode's GraphQL
+  // Int scalar accepts the same range).
+  return typeof value === 'string' && /^[1-9]\d{0,19}$/.test(value) && Number.isSafeInteger(Number(value));
 }
 
 export function isValidLeetCodeSlug(value: unknown): value is string {

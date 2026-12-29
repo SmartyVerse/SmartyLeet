@@ -2,7 +2,7 @@ import type { Settings } from '../types';
 
 export const APP_NAME = 'SmartyLeet';
 export const BRAND_NAME = 'SmartyVerse';
-export const EXTENSION_VERSION = '1.0.2';
+export const EXTENSION_VERSION = '1.0.3';
 
 export const GITHUB_API_ORIGIN = 'https://api.github.com';
 export const GITHUB_API_VERSION = '2022-11-28';

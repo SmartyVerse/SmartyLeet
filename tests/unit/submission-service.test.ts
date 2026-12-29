@@ -200,6 +200,31 @@ describe('fetchSubmissionPayload', () => {
     expect(calls[0].variables).toEqual({ submissionId: 123456 });
   });
 
+  it('accepts submission IDs above the signed 32-bit limit', async () => {
+    const calls: GraphQlBody[] = [];
+    routeGraphQl({
+      submissionDetails: (body) => {
+        calls.push(body);
+        return json({ data: { submissionDetails: rawDetails() } });
+      },
+    });
+
+    // 2,221,509,021 is a real LeetCode ID shape from late 2026 (> 2^31 - 1).
+    const payload = await fetchSubmissionPayload('2221509021', { expectedSlug: 'two-sum' });
+    expect(payload.submissionId).toBe('2221509021');
+    expect(calls[0].variables).toEqual({ submissionId: 2221509021 });
+  });
+
+  it('rejects submission IDs that cannot be represented exactly', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(fetchSubmissionPayload('9007199254740992')).rejects.toMatchObject({
+      code: 'INVALID_SUBMISSION_ID',
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('rejects submissions that are not Accepted before building a payload', async () => {
     routeGraphQl({
       submissionDetails: () => json({ data: { submissionDetails: rawDetails({ statusCode: 11 }) } }),

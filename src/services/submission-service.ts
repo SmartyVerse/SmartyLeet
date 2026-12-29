@@ -256,8 +256,11 @@ export async function fetchCurrentUser(): Promise<{ username: string }> {
 }
 
 async function fetchSubmissionDetails(submissionId: string): Promise<RawSubmissionDetails> {
+  // LeetCode submission IDs have grown past the signed 32-bit range (they were
+  // above 2.2 billion in late 2026). Its GraphQL Int scalar accepts values up
+  // to Number.MAX_SAFE_INTEGER, which isValidSubmissionId enforces.
   const numericId = Number(submissionId);
-  if (!isValidSubmissionId(submissionId) || !Number.isSafeInteger(numericId) || numericId > 2_147_483_647) {
+  if (!isValidSubmissionId(submissionId) || !Number.isSafeInteger(numericId)) {
     throw new AppError('INVALID_SUBMISSION_ID', 'The LeetCode submission ID is not valid.');
   }
 
