@@ -1,0 +1,142 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --sl-canvas: #f3f5fa;
+  --sl-surface: #ffffff;
+  --sl-surface-2: #f1f4f9;
+  --sl-ink: #0f172a;
+  --sl-muted: #64748b;
+  --sl-line: #e2e8f0;
+  --sl-primary: #4f46e5;
+  --sl-primary-hover: #4338ca;
+  --sl-primary-soft: #eef2ff;
+  --sl-on-primary: #ffffff;
+  --sl-accent: #d97706;
+  --sl-accent-soft: #fff7ed;
+  --sl-success: #047857;
+  --sl-success-soft: #ecfdf5;
+  --sl-warning: #b45309;
+  --sl-warning-soft: #fffbeb;
+  --sl-danger: #dc2626;
+  --sl-danger-soft: #fef2f2;
+  --sl-on-danger: #ffffff;
+  --sl-info: #0369a1;
+  --sl-info-soft: #f0f9ff;
+}
+
+.dark {
+  color-scheme: dark;
+  --sl-canvas: #070b14;
+  --sl-surface: #0e1525;
+  --sl-surface-2: #141d30;
+  --sl-ink: #e8eef8;
+  --sl-muted: #94a3b8;
+  --sl-line: #1e293b;
+  --sl-primary: #818cf8;
+  --sl-primary-hover: #a5b4fc;
+  --sl-primary-soft: rgba(129, 140, 248, 0.14);
+  --sl-on-primary: #0b1020;
+  --sl-accent: #fbbf24;
+  --sl-accent-soft: rgba(251, 191, 36, 0.12);
+  --sl-success: #34d399;
+  --sl-success-soft: rgba(52, 211, 153, 0.12);
+  --sl-warning: #fbbf24;
+  --sl-warning-soft: rgba(251, 191, 36, 0.1);
+  --sl-danger: #f87171;
+  --sl-danger-soft: rgba(248, 113, 113, 0.12);
+  --sl-on-danger: #260909;
+  --sl-info: #38bdf8;
+  --sl-info-soft: rgba(56, 189, 248, 0.12);
+}
+
+@theme inline {
+  --color-canvas: var(--sl-canvas);
+  --color-surface: var(--sl-surface);
+  --color-surface-2: var(--sl-surface-2);
+  --color-ink: var(--sl-ink);
+  --color-muted: var(--sl-muted);
+  --color-line: var(--sl-line);
+  --color-primary: var(--sl-primary);
+  --color-primary-hover: var(--sl-primary-hover);
+  --color-primary-soft: var(--sl-primary-soft);
+  --color-on-primary: var(--sl-on-primary);
+  --color-accent: var(--sl-accent);
+  --color-accent-soft: var(--sl-accent-soft);
+  --color-success: var(--sl-success);
+  --color-success-soft: var(--sl-success-soft);
+  --color-warning: var(--sl-warning);
+  --color-warning-soft: var(--sl-warning-soft);
+  --color-danger: var(--sl-danger);
+  --color-danger-soft: var(--sl-danger-soft);
+  --color-on-danger: var(--sl-on-danger);
+  --color-info: var(--sl-info);
+  --color-info-soft: var(--sl-info-soft);
+  --font-sans:
+    'Inter', 'Segoe UI Variable', 'Segoe UI', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Code', 'SFMono-Regular', Consolas, ui-monospace, monospace;
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 10px 28px -18px rgb(15 23 42 / 0.18);
+  --shadow-pop: 0 18px 50px -18px rgb(15 23 42 / 0.35);
+  --animate-fade-up: sl-fade-up 0.24s ease-out both;
+}
+
+@keyframes sl-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@layer base {
+  html {
+    background-color: var(--sl-canvas);
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    min-width: 0;
+    background-color: var(--sl-canvas);
+    color: var(--sl-ink);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  button,
+  [role='button'] {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  ::selection {
+    background-color: color-mix(in srgb, var(--sl-primary) 25%, transparent);
+  }
+
+  a {
+    text-underline-offset: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
