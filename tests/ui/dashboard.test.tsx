@@ -76,7 +76,7 @@ describe('dashboard shell and overview', () => {
 
     clickNav('About');
     expect(await screen.findByRole('heading', { level: 1, name: 'About' })).toBeInTheDocument();
-    expect(screen.getByText('Version 1.0.1 · by SmartyVerse')).toBeInTheDocument();
+    expect(screen.getByText('Version 1.0.2 · by SmartyVerse')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Documentation' })).toHaveAttribute(
       'href',
       'https://github.com/SmartyVerse/SmartyLeet',

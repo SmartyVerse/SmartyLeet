@@ -2,7 +2,7 @@
 
 **Effective date:** December 29, 2026
 **Publisher:** SmartyVerse
-**Product:** SmartyLeet Chrome extension (version 1.0.1)
+**Product:** SmartyLeet Chrome extension (version 1.0.2)
 
 SmartyLeet is a **local-first** browser extension. It has no backend server, no user accounts, no analytics and no telemetry. SmartyVerse does not collect, receive, sell or share any of your data.
 

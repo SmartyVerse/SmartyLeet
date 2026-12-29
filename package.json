@@ -1,6 +1,6 @@
 {
   "name": "smartyleet",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "type": "module",
   "description": "SmartyLeet — automatically sync accepted LeetCode submissions to a dedicated GitHub repository.",

@@ -11,6 +11,13 @@ interface GraphQlEnvelope<T> {
 }
 
 interface UserStatusData {
+  userStatus?: {
+    isSignedIn?: boolean | null;
+    username?: string | null;
+  } | null;
+}
+
+interface LegacyUserStatusData {
   globalData?: {
     userStatus?: {
       isSignedIn?: boolean | null;
@@ -75,7 +82,21 @@ const MINIMAL_DETAILS_QUERY = `
   }
 `;
 
+// LeetCode moved `userStatus` from `globalData` to the Query root. The old
+// `globalData` query now fails with HTTP 400 ("Cannot query field
+// \"globalData\" on type \"Query\""), so the root field is the primary query
+// and the legacy shape is kept only as a fallback in case the schema is
+// rolled back.
 const CURRENT_USER_QUERY = `
+  query userStatus {
+    userStatus {
+      isSignedIn
+      username
+    }
+  }
+`;
+
+const LEGACY_CURRENT_USER_QUERY = `
   query globalData {
     globalData {
       userStatus {
@@ -120,6 +141,35 @@ function readCsrfToken(): string {
   }
 }
 
+/**
+ * Extracts a short, human-readable error from a failed GraphQL response body.
+ * Non-JSON bodies (for example HTML block pages) are ignored.
+ */
+async function readGraphQlErrorDetail(response: Response): Promise<string | undefined> {
+  try {
+    const text = (await response.text()).slice(0, 4000);
+    if (!text) return undefined;
+    try {
+      const parsed = JSON.parse(text) as {
+        errors?: Array<{ message?: unknown }>;
+        detail?: unknown;
+        message?: unknown;
+      };
+      const message = parsed.errors?.[0]?.message ?? parsed.detail ?? parsed.message;
+      if (typeof message === 'string' && message.trim()) {
+        return redactSecrets(message.trim()).slice(0, 500);
+      }
+    } catch {
+      // Not JSON; do not surface raw HTML.
+    }
+  } catch {
+    // Reading the error body is best-effort.
+  }
+  return undefined;
+}
+
+const SCHEMA_CHANGED_PATTERN = /cannot query field|unknown argument|unknown field|does not exist/i;
+
 async function leetcodeGraphQl<T>(query: string, variables: Record<string, unknown>): Promise<T> {
   const csrf = readCsrfToken();
   const headers: Record<string, string> = {
@@ -146,9 +196,17 @@ async function leetcodeGraphQl<T>(query: string, variables: Record<string, unkno
   }
 
   if (!response.ok) {
+    const detail = await readGraphQlErrorDetail(response);
+    const schemaChanged = detail !== undefined && SCHEMA_CHANGED_PATTERN.test(detail);
+    const csrfRejected = detail !== undefined && /csrf/i.test(detail);
     throw new AppError(
       'SUBMISSION_DETAILS_UNAVAILABLE',
-      `LeetCode returned an error while retrieving the submission (HTTP ${response.status}). Open the submission and try Manual Sync.`,
+      schemaChanged
+        ? `LeetCode changed its page interface, so the submission could not be retrieved (HTTP ${response.status}). Update SmartyLeet to the latest version and try Manual Sync.`
+        : csrfRejected
+          ? `LeetCode rejected the request (HTTP ${response.status}). Reload the LeetCode tab and try Manual Sync again.`
+          : `LeetCode returned an error while retrieving the submission (HTTP ${response.status}). Open the submission and try Manual Sync.`,
+      detail ? { detail } : undefined,
     );
   }
 
@@ -174,8 +232,20 @@ async function leetcodeGraphQl<T>(query: string, variables: Record<string, unkno
 }
 
 export async function fetchCurrentUser(): Promise<{ username: string }> {
-  const data = await leetcodeGraphQl<UserStatusData>(CURRENT_USER_QUERY, {});
-  const status = data.globalData?.userStatus;
+  let status: UserStatusData['userStatus'];
+  try {
+    const data = await leetcodeGraphQl<UserStatusData>(CURRENT_USER_QUERY, {});
+    status = data.userStatus;
+  } catch (error) {
+    // Only fall back to the legacy query when the request itself failed. A
+    // successful response that says the visitor is signed out is authoritative.
+    try {
+      const legacy = await leetcodeGraphQl<LegacyUserStatusData>(LEGACY_CURRENT_USER_QUERY, {});
+      status = legacy.globalData?.userStatus;
+    } catch {
+      throw error;
+    }
+  }
   if (!status?.isSignedIn || !status.username) {
     throw new AppError(
       'NO_SESSION',

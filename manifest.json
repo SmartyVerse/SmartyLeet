@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "SmartyLeet",
   "short_name": "SmartyLeet",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Automatically sync your accepted LeetCode submissions to a dedicated GitHub repository.",
   "minimum_chrome_version": "111",
   "permissions": ["storage", "alarms", "notifications"],
