@@ -76,7 +76,7 @@ describe('dashboard shell and overview', () => {
 
     clickNav('About');
     expect(await screen.findByRole('heading', { level: 1, name: 'About' })).toBeInTheDocument();
-    expect(screen.getByText('Version 1.0.0 · by SmartyVerse')).toBeInTheDocument();
+    expect(screen.getByText('Version 1.0.1 · by SmartyVerse')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Documentation' })).toHaveAttribute(
       'href',
       'https://github.com/SmartyVerse/SmartyLeet',
@@ -344,6 +344,65 @@ describe('GitHub page', () => {
     expect(screen.getByText('Reconnect required')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reconnect GitHub' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Create repository' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Update token' })).not.toBeInTheDocument();
+  });
+
+  it('keeps write-permission guidance visible with a link to manage tokens when selection fails', async () => {
+    const backend = new FakeBackend({ connected: true, repo: false }).install(platform);
+    backend.selectError = {
+      code: 'GITHUB_PERMISSION_DENIED',
+      message:
+        'The token cannot write to this repository. On GitHub, edit the fine-grained token and set Repository permissions → Contents: Read and write for this repository (organization repositories may also require owner approval). Then reconnect the token here and select the repository again.',
+    };
+    renderAt('#/github');
+    await screen.findByRole('heading', { level: 1, name: 'GitHub' });
+    await screen.findByText('read-only-notes');
+
+    const selectButtons = screen.getAllByRole('button', { name: 'Select' }) as HTMLButtonElement[];
+    const writableButton = selectButtons.find((button) => !button.disabled);
+    expect(writableButton).toBeDefined();
+    fireEvent.click(writableButton as HTMLButtonElement);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('The token cannot write to this repository.');
+    expect(alert).toHaveTextContent('Contents: Read and write');
+    expect(within(alert).getByRole('link', { name: /Manage tokens on GitHub/ })).toHaveAttribute(
+      'href',
+      'https://github.com/settings/personal-access-tokens',
+    );
+    expect(requestsOfType('SELECT_REPOSITORY')).toHaveLength(1);
+    // No repository was selected and the guidance stays on screen.
+    expect(screen.queryByText('Current')).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+  });
+
+  it('lets a connected user replace the token without disconnecting', async () => {
+    new FakeBackend({ connected: true, repo: true }).install(platform);
+    renderAt('#/github');
+    await screen.findByRole('heading', { level: 1, name: 'GitHub' });
+    await screen.findByText('read-only-notes');
+
+    expect(screen.queryByLabelText('GitHub fine-grained personal access token')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Update token' }));
+
+    const input = await screen.findByLabelText('GitHub fine-grained personal access token');
+    const newToken = 'github_pat_NEW_TOKEN_FOR_UI_TESTS_1234567890';
+    fireEvent.change(input, { target: { value: newToken } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save token' }));
+
+    await waitFor(() =>
+      expect(requestsOfType('CONNECT_GITHUB')).toEqual([{ type: 'CONNECT_GITHUB', token: newToken }]),
+    );
+    expect(
+      await screen.findByText(
+        'Connected to GitHub as @octocat. Repository octocat/SmartyLeet is still selected.',
+      ),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByLabelText('GitHub fine-grained personal access token')).not.toBeInTheDocument(),
+    );
+    expect(screen.getByRole('button', { name: 'Update token' })).toBeInTheDocument();
+    expect(document.body.innerHTML).not.toContain(newToken);
   });
 });
 

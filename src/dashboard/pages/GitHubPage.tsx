@@ -16,7 +16,7 @@ import {
   Unlink,
 } from 'lucide-react';
 import type { ExtensionState, RepositoryOption } from '../../types';
-import { DEFAULT_REPO_NAME, FINE_GRAINED_TOKEN_URL } from '../../shared/constants';
+import { DEFAULT_REPO_NAME, FINE_GRAINED_TOKENS_URL, FINE_GRAINED_TOKEN_URL } from '../../shared/constants';
 import { GitHubIcon } from '../../shared/components/icons';
 import { PageHeader } from '../../shared/components/PageHeader';
 import { Card, CardContent, CardHeader } from '../../shared/components/Card';
@@ -176,6 +176,8 @@ export function GitHubPage({ state, applyState }: PageProps) {
   const [repoQuery, setRepoQuery] = useState('');
   const [writableOnly, setWritableOnly] = useState(false);
   const [selectingKey, setSelectingKey] = useState<string | null>(null);
+  const [selectError, setSelectError] = useState<string | null>(null);
+  const [replaceTokenOpen, setReplaceTokenOpen] = useState(false);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null);
   const [disconnecting, setDisconnecting] = useState(false);
@@ -192,6 +194,7 @@ export function GitHubPage({ state, applyState }: PageProps) {
   const loadRepositories = useCallback(async (): Promise<void> => {
     setLoadingRepos(true);
     setRepoError(null);
+    setSelectError(null);
     const response = await sendRequest({ type: 'LIST_REPOSITORIES' });
     setLoadingRepos(false);
     if (response.ok) {
@@ -224,6 +227,8 @@ export function GitHubPage({ state, applyState }: PageProps) {
   const handleConnected = (next: ExtensionState, login: string): void => {
     applyState(next);
     setTestResult(null);
+    setSelectError(null);
+    setReplaceTokenOpen(false);
     showToast(
       next.github.repo
         ? `Connected to GitHub as @${login}. Repository ${next.github.repo.fullName} is still selected.`
@@ -244,12 +249,15 @@ export function GitHubPage({ state, applyState }: PageProps) {
     if (response.ok) {
       applyState(response.data);
       setTestResult(null);
+      setSelectError(null);
       showToast(
         `Repository ${repo.fullName} is ready. README.md and .gitignore are created only if missing, and write access passed a check.`,
         'success',
       );
     } else {
-      showToast(response.error.message, 'error');
+      // Keep the guidance visible next to the repository list instead of only
+      // flashing a toast, so the user can follow the link to their tokens.
+      setSelectError(response.error.message);
     }
   };
 
@@ -278,6 +286,8 @@ export function GitHubPage({ state, applyState }: PageProps) {
       setTestResult(null);
       setRepos(null);
       setRepoError(null);
+      setSelectError(null);
+      setReplaceTokenOpen(false);
       showToast('GitHub disconnected and the stored token was deleted from this browser.', 'success');
     } else {
       showToast(response.error.message, 'error');
@@ -412,6 +422,17 @@ export function GitHubPage({ state, applyState }: PageProps) {
                   >
                     Test connection
                   </Button>
+                  {!github.needsReauth && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setReplaceTokenOpen((value) => !value)}
+                      icon={<KeyRound className="h-3.5 w-3.5" aria-hidden="true" />}
+                      aria-expanded={replaceTokenOpen}
+                    >
+                      {replaceTokenOpen ? 'Cancel token update' : 'Update token'}
+                    </Button>
+                  )}
                   <Button
                     variant="ghost"
                     size="sm"
@@ -487,6 +508,17 @@ export function GitHubPage({ state, applyState }: PageProps) {
                 </div>
               </div>
 
+              {!github.needsReauth && replaceTokenOpen && (
+                <div className="rounded-xl border border-line bg-surface-2/40 p-4">
+                  <h3 className="mb-1 text-sm font-semibold text-ink">Update GitHub token</h3>
+                  <p className="mb-3 text-xs leading-relaxed text-muted">
+                    Paste a new fine-grained token, or the same token after changing its permissions on
+                    GitHub. Your repository selection is kept when the new token can write to it.
+                  </p>
+                  <ConnectForm onConnected={handleConnected} buttonLabel="Save token" />
+                </div>
+              )}
+
               {github.needsReauth && (
                 <div className="rounded-xl border border-line bg-surface-2/40 p-4">
                   <h3 className="mb-3 text-sm font-semibold text-ink">Reconnect GitHub</h3>
@@ -499,7 +531,7 @@ export function GitHubPage({ state, applyState }: PageProps) {
           <Card>
             <CardHeader
               title="Choose a repository"
-              description="Only repositories your token can access are listed. Write access is verified before a repository is selected."
+              description="Only repositories your token can access are listed. The Writable badge reflects your GitHub account's access; the token's Contents: Read and write permission is verified when you select a repository."
               action={
                 <Button
                   variant="secondary"
@@ -547,6 +579,27 @@ export function GitHubPage({ state, applyState }: PageProps) {
                   <Button size="sm" variant="secondary" onClick={() => void loadRepositories()}>
                     Try again
                   </Button>
+                </div>
+              )}
+
+              {selectError && (
+                <div
+                  role="alert"
+                  className="flex flex-col gap-3 rounded-xl border border-danger/25 bg-danger-soft px-3.5 py-3 text-xs leading-relaxed text-ink sm:flex-row sm:items-start sm:justify-between"
+                >
+                  <span className="flex items-start gap-2">
+                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-danger" aria-hidden="true" />
+                    <span>{selectError}</span>
+                  </span>
+                  <a
+                    href={FINE_GRAINED_TOKENS_URL}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className="inline-flex shrink-0 items-center gap-1 rounded font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                  >
+                    Manage tokens on GitHub
+                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  </a>
                 </div>
               )}
 
@@ -614,7 +667,7 @@ export function GitHubPage({ state, applyState }: PageProps) {
                               title={
                                 repo.canPush
                                   ? undefined
-                                  : 'This token has read-only access to this repository.'
+                                  : 'Your GitHub account has read-only access to this repository.'
                               }
                               onClick={() => void handleSelect(repo)}
                             >

@@ -118,6 +118,7 @@ export class FakeBackend {
   repositories: RepositoryOption[];
   requests: UiRequest[] = [];
   stateError: string | null = null;
+  selectError: { code: string; message: string } | null = null;
   syncNowMessage = 'Everything is up to date — no new accepted submissions were found.';
 
   constructor(options: FakeBackendOptions = {}) {
@@ -214,6 +215,9 @@ export class FakeBackend {
             'REPO_PUSH_PERMISSION_MISSING',
             'This token cannot write to that repository. Grant Contents: Read and write.',
           );
+        }
+        if (this.selectError) {
+          return this.fail(this.selectError.code, this.selectError.message);
         }
         this.state = {
           ...this.state,

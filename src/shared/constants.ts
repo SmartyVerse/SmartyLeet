@@ -2,7 +2,7 @@ import type { Settings } from '../types';
 
 export const APP_NAME = 'SmartyLeet';
 export const BRAND_NAME = 'SmartyVerse';
-export const EXTENSION_VERSION = '1.0.0';
+export const EXTENSION_VERSION = '1.0.1';
 
 export const GITHUB_API_ORIGIN = 'https://api.github.com';
 export const GITHUB_API_VERSION = '2022-11-28';
@@ -13,6 +13,7 @@ export const DEFAULT_REPO_NAME = 'SmartyLeet';
 export const BRAND_REPO_URL = 'https://github.com/SmartyVerse/SmartyLeet';
 export const BRAND_ISSUES_URL = 'https://github.com/SmartyVerse/SmartyLeet/issues';
 export const FINE_GRAINED_TOKEN_URL = 'https://github.com/settings/personal-access-tokens/new';
+export const FINE_GRAINED_TOKENS_URL = 'https://github.com/settings/personal-access-tokens';
 export const BRAND_GITHUB_URL = 'https://github.com/SmartyVerse';
 
 export const STORAGE_KEYS = {

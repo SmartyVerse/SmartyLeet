@@ -232,7 +232,7 @@ export class BackgroundController {
     if (!repo.canPush) {
       throw new AppError(
         'REPO_PUSH_PERMISSION_MISSING',
-        'The token does not have push access to this repository. Reconnect with Contents: Read and write access.',
+        'Your GitHub account has read-only access to this repository. Choose a repository you can write to.',
       );
     }
     const now = this.now();
@@ -280,7 +280,18 @@ export class BackgroundController {
     if (previous?.repo) {
       try {
         const checked = await this.github.getRepository(token, previous.repo.owner, previous.repo.name);
-        if (checked.canPush) repo = checked;
+        if (checked.canPush) {
+          // The repository's `permissions` reflect the account's role, not the
+          // token's granted scopes. Verify the new token can actually write
+          // before keeping the previous selection.
+          try {
+            await this.github.testWriteAccess(token, checked);
+            repo = checked;
+          } catch (error) {
+            if (isAppError(error) && error.code === 'GITHUB_AUTH_INVALID') throw error;
+            repo = null;
+          }
+        }
       } catch (error) {
         if (isAppError(error) && error.code === 'GITHUB_AUTH_INVALID') throw error;
         repo = null;
@@ -367,7 +378,7 @@ export class BackgroundController {
         if (!freshRepo.canPush) {
           throw new AppError(
             'REPO_PUSH_PERMISSION_MISSING',
-            'The token can read this repository but cannot write to it. Reconnect with Contents: Read and write access.',
+            'Your GitHub account has read-only access to this repository. Choose a repository you can write to.',
           );
         }
         await this.github.testWriteAccess(token, freshRepo);

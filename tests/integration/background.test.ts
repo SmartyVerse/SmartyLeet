@@ -323,6 +323,78 @@ describe('GitHub connection management', () => {
     expect(blobCalls).toHaveLength(1);
   });
 
+  it('explains how to fix a token that cannot write when selecting a repository', async () => {
+    await harness.connect({ selectRepo: false });
+    harness.fake.failNext(
+      403,
+      { message: 'Resource not accessible by personal access token' },
+      { match: (request) => request.method === 'POST' && request.path.endsWith('/git/blobs') },
+    );
+
+    const result = await harness.ui({
+      type: 'SELECT_REPOSITORY',
+      owner: 'octocat',
+      name: 'SmartyLeet',
+    });
+    expect(result).toMatchObject({ ok: false, code: 'GITHUB_PERMISSION_DENIED' });
+    expect(result.message).toContain('Contents: Read and write');
+    expect(result.message).toMatch(/organization/i);
+    expect(result.message).toContain('reconnect the token');
+    expect(result.raw).not.toContain(harness.fake.token);
+    expect((await harness.state()).github.repo).toBeNull();
+  });
+
+  it('reports archived repositories and protected branches with specific guidance', async () => {
+    await harness.connect({ selectRepo: false });
+    harness.fake.failNext(
+      403,
+      { message: 'Repository was archived so is read-only.' },
+      { match: (request) => request.method === 'POST' && request.path.endsWith('/git/blobs') },
+    );
+    const archived = await harness.ui({
+      type: 'SELECT_REPOSITORY',
+      owner: 'octocat',
+      name: 'SmartyLeet',
+    });
+    expect(archived).toMatchObject({ ok: false, code: 'GITHUB_PERMISSION_DENIED' });
+    expect(archived.message).toMatch(/archived/i);
+
+    harness.fake.failNext(
+      403,
+      { message: 'Protected branch update failed for refs/heads/main.' },
+      { match: (request) => request.method === 'POST' && request.path.endsWith('/git/blobs') },
+    );
+    const protectedBranch = await harness.ui({
+      type: 'SELECT_REPOSITORY',
+      owner: 'octocat',
+      name: 'SmartyLeet',
+    });
+    expect(protectedBranch).toMatchObject({ ok: false, code: 'GITHUB_PERMISSION_DENIED' });
+    expect(protectedBranch.message).toMatch(/branch rules/i);
+    expect((await harness.state()).github.repo).toBeNull();
+  });
+
+  it('drops the kept repository when a reconnected token cannot write to it', async () => {
+    await harness.connect();
+    harness.fake.failNext(
+      403,
+      { message: 'Resource not accessible by personal access token' },
+      { match: (request) => request.method === 'POST' && request.path.endsWith('/git/blobs') },
+    );
+
+    const reconnected = await harness.ui<ExtensionState>({
+      type: 'CONNECT_GITHUB',
+      token: harness.fake.token,
+    });
+    expect(reconnected.ok).toBe(true);
+    expect(reconnected.data?.github).toMatchObject({
+      connected: true,
+      needsReauth: false,
+      repo: null,
+    });
+    expect((await harness.state()).github.repo).toBeNull();
+  });
+
   it('creates a repository only after explicit confirmation, initializes it, and selects it', async () => {
     await harness.connect({ selectRepo: false });
 

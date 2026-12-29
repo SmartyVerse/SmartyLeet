@@ -167,9 +167,27 @@ export function mapGitHubError(
       );
     }
     if (context === 'upload' || context === 'writeTest' || context === 'contents') {
+      if (/archived/i.test(message)) {
+        return new AppError(
+          'GITHUB_PERMISSION_DENIED',
+          'This repository is archived and read-only. Unarchive it on GitHub or choose a different repository.',
+          { detail },
+        );
+      }
+      if (
+        /protected branch|repository rule|rule violations|required status check|pull request review/i.test(
+          message,
+        )
+      ) {
+        return new AppError(
+          'GITHUB_PERMISSION_DENIED',
+          'The repository branch rules block direct commits. Allow direct pushes for your account or choose a different repository.',
+          { detail },
+        );
+      }
       return new AppError(
         'GITHUB_PERMISSION_DENIED',
-        'The token cannot write to this repository. Reconnect with a fine-grained token that has Contents: Read and write access to the repository.',
+        'The token cannot write to this repository. On GitHub, edit the fine-grained token and set Repository permissions → Contents: Read and write for this repository (organization repositories may also require owner approval). Then reconnect the token here and select the repository again.',
         { detail },
       );
     }
